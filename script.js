@@ -3,9 +3,11 @@
 const PROPORTION = 16/9
 const HEIGHT = 720
 const WIDTH = HEIGHT * PROPORTION
+
 // Obrub
 const STROKE_WIDTH = 5
 const BEVEL = 3
+
 // Cigle
 const BRICK_ROWS = 5
 const BRICK_COLS = 10
@@ -21,11 +23,13 @@ const BRICK_COLORS = [
     "rgb(0, 255, 0)",
     "rgb(255, 255, 153)"
 ]
+
 // Igrač ili ti ga palica
 const PLAYER_WIDTH = WIDTH / 6
 const PLAYER_HEIGHT = HEIGHT / 50
 const PLAYER_SPEED = 10
 const PLAYER_COLOR = "#CCCCCC"
+
 // Loptica
 const BALL_SIZE = 20
 const BALL_SPEED = 3.5
@@ -38,6 +42,7 @@ const BALL_COLOR = "#EEEEEE"
 const BEST_KEY = "breakoutBest"
 
 // 3D bevel efekt
+// gornja i lijeva ploha -> svjetle, donja i desna -> tamne
 function draw3D(ctx, x, y, w, h, color) {
     ctx.fillStyle = color
     ctx.fillRect(x, y, w, h)
@@ -65,6 +70,8 @@ function draw3D(ctx, x, y, w, h, color) {
     ctx.fill()
 }
 
+// Zabijanje loptice u druge objekte
+// 1 -> zabila se, 0 -> nije se zabila
 function collision(brick, ball) {
     // Utvrđivanje sudara
     if (
@@ -144,6 +151,7 @@ function collision(brick, ball) {
 }
 
 // Objekt u igri: lopta, cigla ili palica
+// Loptica ima "radijus" r, cigle i palica imaju visinu i širinu
 var element = {
     x: 0,
     y: 0,
@@ -193,6 +201,9 @@ var myGameArea = {
     // Postavljanje canvasa i početni ekran
     start : function() {
         this.canvas.id = "gameCanvas"
+        this.canvas.style.display = "flex"
+        this.canvas.style.margin = "50px"
+        this.canvas.style.justifySelf = "center"
         this.canvas.width = WIDTH
         this.canvas.height = HEIGHT
         this.ctx = this.canvas.getContext("2d")
@@ -215,6 +226,7 @@ var myGameArea = {
         this.ctx.textBaseline = "top"
         this.ctx.fillText("Press SPACE to begin", WIDTH / 2, HEIGHT / 2 + 18 + 10)
     },
+    // Ponovno postavljanje svega kada se ponavlja igra
     reset : function() {
         this.bricks = add_bricks()
         this.score = 0
@@ -229,12 +241,14 @@ var myGameArea = {
         this.ball.speed_x = (Math.random() < 0.5 ? -1 : 1) * BALL_SPEED
         this.ball.speed_y = -BALL_SPEED
     },
+    // Pokretanje igre -> postavljanje svega i zvanje loop() funkcije
     play : function() {
         this.reset()
         this.state = "playing"
         // MAX FPS je 120, ujedno i brzina igre
         this.interval = setInterval(() => this.loop(), 1000 / 120)
     },
+    // Dokle god se igra, zove se update() funkcija 
     loop : function() {
         if (this.state !== "playing")
             return
@@ -246,6 +260,7 @@ var myGameArea = {
     update : function() {
         const ball = this.ball
         const dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0)
+
         // Kretanje igrača
         if (this.player.x <= STROKE_WIDTH && dir == -1)
             this.player.x = STROKE_WIDTH
@@ -254,6 +269,7 @@ var myGameArea = {
         else
             this.player.x += dir * PLAYER_SPEED
 
+        // Kretanje loptice
         ball.x += ball.speed_x
         ball.y += ball.speed_y
 
@@ -271,7 +287,7 @@ var myGameArea = {
             ball.speed_y = Math.abs(ball.speed_y)
         }
 
-        // Ako se loptica zabije u ciglu, obriše ju
+        // Ako se loptica zabije u ciglu, obriše ju i poveća rezultat
         const hit = this.bricks.findIndex(brick => collision(brick, ball) == 1)
         if (hit !== -1) {
             this.bricks.splice(hit, 1)
@@ -281,6 +297,8 @@ var myGameArea = {
                 localStorage.setItem(BEST_KEY, this.best)
             }
         }
+        
+        // Provjera sudara sa palicom
         collision(this.player, ball)
 
         if (ball.y > HEIGHT)
@@ -288,6 +306,7 @@ var myGameArea = {
         else if (this.bricks.length == 0)
             this.end("YOU WIN!")
     },
+
     // Kraj igre
     end : function(text) {
         this.state = "over"
@@ -302,9 +321,12 @@ var myGameArea = {
         this.ctx.font = "bold italic 18px Helvetica, Verdana"
         this.ctx.textBaseline = "top"
         this.ctx.fillText("Press SPACE to play again", WIDTH / 2, HEIGHT / 2 + 20 + 10)
+
         // JAKO bitno (da igra ne počne ubrzavati između rundi)
         clearInterval(this.interval)
     },
+
+    // Crtanje scene, zove se nakon svakog update-a stanja igre
     draw : function() {
         this.clear()
         this.drawBorder()
@@ -322,11 +344,15 @@ var myGameArea = {
         this.ctx.textAlign = "right"
         this.ctx.fillText("Best: " + this.best, WIDTH - STROKE_WIDTH - 10, STROKE_WIDTH + 10)
     },
+
+    // Obrub ekrana
     drawBorder : function() {
         this.ctx.lineWidth = STROKE_WIDTH
         this.ctx.strokeStyle = "#FFFFFF"
         this.ctx.strokeRect(STROKE_WIDTH / 2, STROKE_WIDTH / 2, WIDTH - STROKE_WIDTH, HEIGHT - STROKE_WIDTH)
     },
+
+    // Brisanje ekrana
     clear : function() {
         this.ctx.fillStyle = "#000000"
         this.ctx.fillRect(0, 0, WIDTH, HEIGHT)
